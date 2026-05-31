@@ -1,26 +1,50 @@
 [
   {
-    "content": "Backup .env files and copy repo files to /app",
+    "content": "Анализ структуры одной из новых страниц",
     "status": "completed"
   },
   {
-    "content": "Install backend Python dependencies",
+    "content": "Разработать конвенцию ключей",
     "status": "completed"
   },
   {
-    "content": "Install frontend Node dependencies",
+    "content": "Перевести Operations360 (W14)",
     "status": "completed"
   },
   {
-    "content": "Start backend and frontend services via supervisor",
+    "content": "Перевести Forecasting360 (W12C)",
     "status": "completed"
   },
   {
-    "content": "Verify deployment with logs and health checks",
+    "content": "Перевести Delivery360 (W13)",
     "status": "completed"
   },
   {
-    "content": "End-to-end smoke test (login + key pages)",
+    "content": "Перевести Contract360 (W15)",
+    "status": "completed"
+  },
+  {
+    "content": "Перевести ExecutiveCenter (W16)",
+    "status": "completed"
+  },
+  {
+    "content": "Перевести ActionCenter (W17)",
+    "status": "completed"
+  },
+  {
+    "content": "Перевести NotificationCenter (W18)",
+    "status": "completed"
+  },
+  {
+    "content": "Перевести Finance360 (W12A)",
+    "status": "completed"
+  },
+  {
+    "content": "Deal360/Lead360/CustomerPortalView",
+    "status": "completed"
+  },
+  {
+    "content": "Финальная проверка EN/BG/UK",
     "status": "completed"
   }
 ]

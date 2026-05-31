@@ -27,6 +27,7 @@ import {
 } from '@phosphor-icons/react';
 
 import { API_URL } from '../App';
+import { useLang } from '../i18n';
 
 const fmt = (n, ccy = 'EUR') => {
   const num = Number(n || 0);
@@ -99,17 +100,19 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', testId, onC
   );
 };
 
-const TABS = [
-  { key: 'overview',  label: 'Overview',  icon: ChartLine },
-  { key: 'contracts', label: 'Contracts', icon: ListBullets },
-  { key: 'templates', label: 'Templates', icon: Stack },
-  { key: 'approvals', label: 'Approvals', icon: ShieldCheck },
-  { key: 'risk',      label: 'Risk',      icon: Lifebuoy },
-  { key: 'timeline',  label: 'Timeline',  icon: Files },
-];
+const TABS_FACTORY = (t) => ([
+  { key: 'overview',  label: t('w15_tab_dashboard'),  icon: ChartLine },
+  { key: 'contracts', label: t('w15_tab_contracts'),  icon: ListBullets },
+  { key: 'templates', label: t('w15_tab_templates'),  icon: Stack },
+  { key: 'approvals', label: t('w15_tab_approvals'),  icon: ShieldCheck },
+  { key: 'risk',      label: t('w15_tab_risk'),       icon: Lifebuoy },
+  { key: 'timeline',  label: 'Timeline',              icon: Files },
+]);
 
 export default function Contract360() {
   const navigate = useNavigate();
+  const { t } = useLang();
+  const TABS = useMemo(() => TABS_FACTORY(t), [t]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') || 'overview');
   const [data, setData] = useState({});
@@ -257,17 +260,17 @@ export default function Contract360() {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#18181B] text-white flex items-center justify-center"><FileText size={20} weight="bold" /></div>
             <div>
-              <h1 className="text-2xl font-bold text-[#18181B]">Contract 360</h1>
-              <p className="text-[12px] text-[#71717A]">Contract lifecycle: drafts · approvals · signatures · amendments · health</p>
+              <h1 className="text-2xl font-bold text-[#18181B]">{t('w15_title')}</h1>
+              <p className="text-[12px] text-[#71717A]">{t('w15_subtitle')}</p>
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={refresh} className="inline-flex items-center gap-2 px-3 py-2 border border-[#E4E4E7] bg-white rounded-xl text-[12px] font-semibold hover:bg-[#FAFAFA]" data-testid="refresh-btn">
-            <ArrowsClockwise size={14} weight="bold" /> Refresh
+            <ArrowsClockwise size={14} weight="bold" /> {t('w360_refresh')}
           </button>
           <button onClick={() => setTab('templates')} className="inline-flex items-center gap-2 px-3 py-2 bg-[#18181B] text-white rounded-xl text-[12px] font-semibold hover:bg-black" data-testid="new-contract-btn">
-            <Plus size={14} weight="bold" /> New contract
+            <Plus size={14} weight="bold" /> {t('w17_new')}
           </button>
         </div>
       </div>

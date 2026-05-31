@@ -32,6 +32,7 @@ import {
 
 import { API_URL, useAuth } from '../App';
 import { PageHeader, PageTabs, HeaderActionButton } from '../components/ui/PageHeader';
+import { useLang } from '../i18n';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────
 const fmt = (n, ccy = 'EUR') => {
@@ -118,18 +119,20 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', testId, onC
   );
 };
 
-const TABS = [
-  { key: 'overview',     label: 'Overview',     icon: ChartLine },
-  { key: 'transactions', label: 'Transactions', icon: CurrencyEur },
-  { key: 'outstanding',  label: 'Outstanding',  icon: ReceiptX },
-  { key: 'managers',     label: 'Manager P&L',  icon: UsersThree },   // Wave 12B
-  { key: 'collections',  label: 'Collections',  icon: Lifebuoy },     // Wave 12B
-];
+const TABS_FACTORY = (t) => ([
+  { key: 'overview',     label: t('w12a_tab_overview'),     icon: ChartLine },
+  { key: 'transactions', label: t('w12a_tab_transactions'), icon: CurrencyEur },
+  { key: 'outstanding',  label: t('w12a_tab_outstanding'),  icon: ReceiptX },
+  { key: 'managers',     label: t('w12a_tab_managers'),     icon: UsersThree },
+  { key: 'collections',  label: t('w12a_tab_collections'),  icon: Lifebuoy },
+]);
 
 // ─── Page ────────────────────────────────────────────────────────────────
 const Finance360 = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useLang();
+  const TABS = useMemo(() => TABS_FACTORY(t), [t]);
 
   const [tab, setTab] = useState('overview');
 
@@ -250,12 +253,12 @@ const Finance360 = () => {
   };
 
   // ── overview derived ───────────────────────────────────────────────────
-  const t = overview?.totals || {};
+  const tot = overview?.totals || {};
   const c = overview?.counts || {};
   const byStage = useMemo(() => Object.entries(overview?.by_stage || {}).sort((a, b) => b[1] - a[1]), [overview]);
 
-  const profitTone   = (t.profit || 0)  > 0 ? 'good'  : (t.profit || 0)  < 0 ? 'bad' : 'neutral';
-  const outstandTone = (t.outstanding || 0) > 0 ? 'warn' : 'good';
+  const profitTone   = (tot.profit || 0)  > 0 ? 'good'  : (tot.profit || 0)  < 0 ? 'bad' : 'neutral';
+  const outstandTone = (tot.outstanding || 0) > 0 ? 'warn' : 'good';
   const riskTotal    = risk?.at_risk_total || 0;
   const riskTone     = riskTotal > 0 ? 'bad' : 'good';
   const riskSegments = risk?.by_segment || { warning: { count: 0 }, at_risk: { count: 0 }, critical: { count: 0 } };
@@ -293,11 +296,11 @@ const Finance360 = () => {
     >
       <PageHeader
         icon={Wallet}
-        title="Finance 360"
+        title={t('w12a_title')}
         subtitle={overview?.scope?.all
-          ? 'Company-wide scope (admin)'
-          : `Scoped to ${overview?.scope?.managers || 0} manager(s)`}
-        actions={<HeaderActionButton icon={ArrowsClockwise} label="Refresh" onClick={refreshAll} testId="finance360-refresh" />}
+          ? t('w360_scope_all')
+          : t('w360_scope_managers').replace('{n}', overview?.scope?.managers || 0)}
+        actions={<HeaderActionButton icon={ArrowsClockwise} label={t('w360_refresh')} onClick={refreshAll} testId="finance360-refresh" />}
         testId="finance360-header"
       />
 
@@ -315,17 +318,17 @@ const Finance360 = () => {
               <>
                 {/* Primary KPI row */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <KpiTile icon={CurrencyEur} label="Total revenue"  value={fmt(t.revenue, ccy)} hint={`${c.deals_total || 0} deals`} testId="kpi-revenue" />
-                  <KpiTile icon={TrendUp}     label="Profit"         value={fmt(t.profit, ccy)}  hint={`${c.deals_delivered || 0} delivered`} tone={profitTone} testId="kpi-profit" />
-                  <KpiTile icon={Wallet}      label="Cash in door"   value={fmt(t.cash_in_door, ccy)} hint={`30d: ${fmt(t.cash_flow_30d, ccy)}`} tone="good" testId="kpi-cash" />
-                  <KpiTile icon={ReceiptX}    label="Outstanding"    value={fmt(t.outstanding, ccy)} hint={`${c.deals_open || 0} open deals`} tone={outstandTone} testId="kpi-outstanding" />
+                  <KpiTile icon={CurrencyEur} label={t('w12a_kpi_revenue')}  value={fmt(tot.revenue, ccy)} hint={`${c.deals_total || 0} ${t('w14_team_deals').toLowerCase()}`} testId="kpi-revenue" />
+                  <KpiTile icon={TrendUp}     label="Profit"         value={fmt(tot.profit, ccy)}  hint={`${c.deals_delivered || 0} delivered`} tone={profitTone} testId="kpi-profit" />
+                  <KpiTile icon={Wallet}      label="Cash in door"   value={fmt(tot.cash_in_door, ccy)} hint={`30d: ${fmt(tot.cash_flow_30d, ccy)}`} tone="good" testId="kpi-cash" />
+                  <KpiTile icon={ReceiptX}    label={t('w12a_kpi_outstanding')}    value={fmt(tot.outstanding, ccy)} hint={`${c.deals_open || 0} open`} tone={outstandTone} testId="kpi-outstanding" />
                 </div>
 
                 {/* Secondary KPI row */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <KpiTile icon={Coins}    label="Deposits received" value={fmt(t.deposit_received, ccy)} testId="kpi-dep-received" />
-                  <KpiTile icon={Coins}    label="Deposits pending"  value={fmt(t.deposit_pending, ccy)}  tone={(t.deposit_pending || 0) > 0 ? 'warn' : 'neutral'} testId="kpi-dep-pending" />
-                  <KpiTile icon={ArrowsCounterClockwise} label="Refunds paid"   value={fmt(t.refund_paid, ccy)} hint={`${c.refunds_paid || 0} refunds`} testId="kpi-refund-paid" />
+                  <KpiTile icon={Coins}    label="Deposits received" value={fmt(tot.deposit_received, ccy)} testId="kpi-dep-received" />
+                  <KpiTile icon={Coins}    label="Deposits pending"  value={fmt(tot.deposit_pending, ccy)}  tone={(tot.deposit_pending || 0) > 0 ? 'warn' : 'neutral'} testId="kpi-dep-pending" />
+                  <KpiTile icon={ArrowsCounterClockwise} label="Refunds paid"   value={fmt(tot.refund_paid, ccy)} hint={`${c.refunds_paid || 0} refunds`} testId="kpi-refund-paid" />
                   {/* Wave 12B — Revenue At Risk */}
                   <KpiTile
                     icon={Heartbeat}

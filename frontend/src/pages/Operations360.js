@@ -1,12 +1,5 @@
 /**
- * BIBI Cars — Wave 14 — Operations 360
- *
- * CEO/Owner-grade overview of the entire company:
- *   1. Dashboard     — top KPI tiles
- *   2. Bottlenecks   — auto-detected biggest company bottleneck + buckets
- *   3. Team          — per-manager operational scoreboard
- *   4. SLA Monitor   — live violations of the 5 hard SLAs
- *   5. Risk Center   — unified Lead / Financial / Delivery risk
+ * BIBI Cars — Wave 14 — Operations 360 (i18n-enabled)
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -21,6 +14,7 @@ import {
 
 import { API_URL } from '../App';
 import { PageHeader, PageTabs, HeaderActionButton } from '../components/ui/PageHeader';
+import { useLang } from '../i18n';
 
 const fmt = (n, ccy = 'EUR') => {
   const num = Number(n || 0);
@@ -40,18 +34,13 @@ const SEG_CLS = {
   cancelled:  { cls: 'bg-zinc-100 text-zinc-700 border-zinc-200',       dot: '#71717A' },
 };
 
-const KIND_LABEL = {
-  lead_cold:  'Lead — cold',
-  financial:  'Financial',
-  delivery:   'Delivery',
-};
-
-const Segment = ({ value, score }) => {
+const Segment = ({ value, score, t }) => {
   const cfg = SEG_CLS[value] || SEG_CLS.healthy;
+  const label = value ? (t(`w360_seg_${value}`) !== `w360_seg_${value}` ? t(`w360_seg_${value}`) : value.replace(/_/g, ' ')) : '—';
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${cfg.cls}`}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ background: cfg.dot }} />
-      {(value || '—').replace(/_/g, ' ')}
+      {label}
       {typeof score === 'number' ? <span className="tabular-nums opacity-70">{score}</span> : null}
     </span>
   );
@@ -76,16 +65,9 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', onClick, te
   );
 };
 
-const TABS = [
-  { key: 'dashboard',   label: 'Dashboard',     icon: ChartLine },
-  { key: 'bottlenecks', label: 'Bottlenecks',   icon: Lightning },
-  { key: 'team',        label: 'Team',          icon: UsersThree },
-  { key: 'sla',         label: 'SLA Monitor',   icon: ClockCounterClockwise },
-  { key: 'risk',        label: 'Risk Center',   icon: Lifebuoy },
-];
-
 const Operations360 = () => {
   const navigate = useNavigate();
+  const { t } = useLang();
   const [tab, setTab] = useState('dashboard');
   const [dashboard, setDashboard]   = useState(null);
   const [bottlenecks, setBottlenecks] = useState(null);
@@ -94,6 +76,20 @@ const Operations360 = () => {
   const [risk, setRisk]             = useState({ items: [], total: 0, by_kind: {}, by_segment: {} });
   const [loading, setLoading]       = useState({ dashboard: true, bottlenecks: false, team: false, sla: false, risk: false });
   const [kindFilter, setKindFilter] = useState('');
+
+  const TABS = useMemo(() => ([
+    { key: 'dashboard',   label: t('w14_tab_dashboard'),   icon: ChartLine },
+    { key: 'bottlenecks', label: t('w14_tab_bottlenecks'), icon: Lightning },
+    { key: 'team',        label: t('w14_tab_team'),        icon: UsersThree },
+    { key: 'sla',         label: t('w14_tab_sla'),         icon: ClockCounterClockwise },
+    { key: 'risk',        label: t('w14_tab_risk'),        icon: Lifebuoy },
+  ]), [t]);
+
+  const KIND_LABEL = useMemo(() => ({
+    lead_cold:  t('w14_kind_lead_cold'),
+    financial:  t('w14_kind_financial'),
+    delivery:   t('w14_kind_delivery'),
+  }), [t]);
 
   const load = useCallback(async (key) => {
     setLoading((l) => ({ ...l, [key]: true }));
@@ -109,9 +105,9 @@ const Operations360 = () => {
         by_kind: r.data?.by_kind || {}, by_segment: r.data?.by_segment || {},
       });
     } catch (err) {
-      toast.error(err.response?.data?.detail || `Failed to load ${key}`);
+      toast.error(err.response?.data?.detail || t('w14_load_failed').replace('{key}', key));
     } finally { setLoading((l) => ({ ...l, [key]: false })); }
-  }, []);
+  }, [t]);
 
   useEffect(() => { load('dashboard'); }, [load]);
   useEffect(() => { if (tab !== 'dashboard') load(tab); }, [tab, load]);
@@ -134,12 +130,12 @@ const Operations360 = () => {
                 className="min-h-screen bg-[#FAFAFA] p-3 sm:p-4 lg:p-6 space-y-4" data-testid="operations360-page">
       <PageHeader
         icon={ChartPieSlice}
-        title="Operations 360"
+        title={t('w14_title')}
         subtitle={dashboard?.scope?.all
-          ? 'Company-wide scope (admin)'
-          : `Scoped to ${dashboard?.scope?.managers || 0} manager(s)`}
+          ? t('w360_scope_all')
+          : t('w360_scope_managers').replace('{n}', dashboard?.scope?.managers || 0)}
         actions={
-          <HeaderActionButton icon={ArrowsClockwise} label="Refresh" onClick={refreshAll} testId="operations360-refresh" />
+          <HeaderActionButton icon={ArrowsClockwise} label={t('w360_refresh')} onClick={refreshAll} testId="operations360-refresh" />
         }
         testId="operations360-header"
       />
@@ -155,17 +151,17 @@ const Operations360 = () => {
             ) : (
               <>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                  <KpiTile icon={Users}       label="Active leads"      value={tiles.active_leads || 0}   hint={`${tiles.new_leads_mtd || 0} new MTD`} testId="kpi-active-leads" />
-                  <KpiTile icon={Flag}        label="Active deals"      value={tiles.active_deals || 0}   testId="kpi-active-deals" />
-                  <KpiTile icon={CurrencyEur} label="Revenue MTD"       value={fmt(tiles.revenue_mtd, ccy)} tone="good" testId="kpi-revenue-mtd" />
-                  <KpiTile icon={TrendUp}     label="Profit MTD"        value={fmt(tiles.profit_mtd, ccy)}  tone={(tiles.profit_mtd || 0) >= 0 ? 'good' : 'bad'} testId="kpi-profit-mtd" />
-                  <KpiTile icon={ReceiptX}    label="Outstanding"       value={fmt(tiles.outstanding, ccy)} tone={(tiles.outstanding || 0) > 0 ? 'warn' : 'good'} testId="kpi-outstanding" />
+                  <KpiTile icon={Users}       label={t('w14_kpi_active_leads')}    value={tiles.active_leads || 0}   hint={t('w14_kpi_new_mtd').replace('{n}', tiles.new_leads_mtd || 0)} testId="kpi-active-leads" />
+                  <KpiTile icon={Flag}        label={t('w14_kpi_active_deals')}    value={tiles.active_deals || 0}   testId="kpi-active-deals" />
+                  <KpiTile icon={CurrencyEur} label={t('w14_kpi_revenue_mtd')}     value={fmt(tiles.revenue_mtd, ccy)} tone="good" testId="kpi-revenue-mtd" />
+                  <KpiTile icon={TrendUp}     label={t('w14_kpi_profit_mtd')}      value={fmt(tiles.profit_mtd, ccy)}  tone={(tiles.profit_mtd || 0) >= 0 ? 'good' : 'bad'} testId="kpi-profit-mtd" />
+                  <KpiTile icon={ReceiptX}    label={t('w14_kpi_outstanding')}     value={fmt(tiles.outstanding, ccy)} tone={(tiles.outstanding || 0) > 0 ? 'warn' : 'good'} testId="kpi-outstanding" />
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <KpiTile icon={Lifebuoy}    label="Collections queue" value={tiles.collections || 0}     hint=">7d outstanding or unhealthy" tone={tiles.collections ? 'warn' : 'good'} onClick={() => navigate('/admin/finance')} testId="kpi-collections" />
-                  <KpiTile icon={Truck}       label="Cars in transit"   value={tiles.cars_in_transit || 0} onClick={() => navigate('/admin/delivery')} testId="kpi-cars-in-transit" />
-                  <KpiTile icon={Warning}     label="Critical deliveries" value={tiles.critical_deliveries || 0} tone={tiles.critical_deliveries ? 'bad' : 'good'} onClick={() => navigate('/admin/delivery')} testId="kpi-critical-deliveries" />
-                  <KpiTile icon={Heartbeat}   label="At-risk deals"     value={tiles.at_risk_deals || 0}   tone={tiles.at_risk_deals ? 'warn' : 'good'} onClick={() => setTab('risk')} testId="kpi-at-risk-deals" />
+                  <KpiTile icon={Lifebuoy}    label={t('w14_kpi_collections')}     value={tiles.collections || 0}     hint={t('w14_kpi_collections_hint')} tone={tiles.collections ? 'warn' : 'good'} onClick={() => navigate('/admin/finance')} testId="kpi-collections" />
+                  <KpiTile icon={Truck}       label={t('w14_kpi_cars_in_transit')} value={tiles.cars_in_transit || 0} onClick={() => navigate('/admin/delivery')} testId="kpi-cars-in-transit" />
+                  <KpiTile icon={Warning}     label={t('w14_kpi_critical_deliveries')} value={tiles.critical_deliveries || 0} tone={tiles.critical_deliveries ? 'bad' : 'good'} onClick={() => navigate('/admin/delivery')} testId="kpi-critical-deliveries" />
+                  <KpiTile icon={Heartbeat}   label={t('w14_kpi_at_risk_deals')}   value={tiles.at_risk_deals || 0}   tone={tiles.at_risk_deals ? 'warn' : 'good'} onClick={() => setTab('risk')} testId="kpi-at-risk-deals" />
                 </div>
               </>
             )
@@ -176,21 +172,23 @@ const Operations360 = () => {
             loading.bottlenecks && !bottlenecks ? (
               <div className="flex justify-center py-16"><div className="w-7 h-7 border-2 border-[#18181B] border-t-transparent rounded-full animate-spin" /></div>
             ) : !bottlenecks || bottlenecks.total_active_deals === 0 ? (
-              <div className="py-12 text-center text-[#71717A] text-sm">No active deals in your scope — nothing is blocked.</div>
+              <div className="py-12 text-center text-[#71717A] text-sm">{t('w14_bot_none_active')}</div>
             ) : (
               <>
                 <div className="bg-[#FAFAFA] border border-[#E4E4E7] rounded-2xl p-4" data-testid="bottleneck-headline">
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A]">Top bottleneck right now</div>
+                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A]">{t('w14_bot_top_now')}</div>
                   {bottlenecks.top_bottleneck ? (
                     <>
                       <div className="text-2xl font-bold text-[#18181B] mt-1">{bottlenecks.top_bottleneck.label}</div>
                       <div className="text-[12px] text-[#71717A] mt-1">
-                        {bottlenecks.top_bottleneck.count} of {bottlenecks.total_active_deals} active deals
-                        {' '}({Math.round((bottlenecks.top_bottleneck.count / bottlenecks.total_active_deals) * 100)}%)
+                        {t('w14_bot_x_of_y')
+                          .replace('{count}', bottlenecks.top_bottleneck.count)
+                          .replace('{total}', bottlenecks.total_active_deals)
+                          .replace('{pct}', Math.round((bottlenecks.top_bottleneck.count / bottlenecks.total_active_deals) * 100))}
                       </div>
                     </>
                   ) : (
-                    <div className="text-base text-emerald-700 font-semibold mt-1">No bottlenecks detected — pipeline flowing.</div>
+                    <div className="text-base text-emerald-700 font-semibold mt-1">{t('w14_bot_none_detected')}</div>
                   )}
                 </div>
 
@@ -206,7 +204,7 @@ const Operations360 = () => {
                         <div className="mt-2 h-2 bg-[#F4F4F5] rounded-full overflow-hidden">
                           <div className={`h-full ${b.count ? 'bg-[#18181B]' : 'bg-transparent'}`} style={{ width: `${pct}%` }} />
                         </div>
-                        <div className="text-[11px] text-[#71717A] mt-1">{pct}% of active deals</div>
+                        <div className="text-[11px] text-[#71717A] mt-1">{pct}% {t('w14_bot_of_active')}</div>
                       </div>
                     );
                   })}
@@ -214,7 +212,7 @@ const Operations360 = () => {
 
                 {Object.keys(bottlenecks.by_stage || {}).length > 0 ? (
                   <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4">
-                    <div className="text-[11px] uppercase tracking-wider font-bold text-[#71717A] mb-2">By stage</div>
+                    <div className="text-[11px] uppercase tracking-wider font-bold text-[#71717A] mb-2">{t('w14_bot_by_stage')}</div>
                     <div className="space-y-2">
                       {Object.entries(bottlenecks.by_stage).sort((a,b) => b[1] - a[1]).map(([stage, n]) => {
                         const pct = bottlenecks.total_active_deals ? Math.round((n / bottlenecks.total_active_deals) * 100) : 0;
@@ -240,20 +238,20 @@ const Operations360 = () => {
           {tab === 'team' ? (
             <div className="bg-white border border-[#E4E4E7] rounded-2xl overflow-x-auto" data-testid="team-table">
               <div className="grid grid-cols-12 gap-2 min-w-[720px] px-4 py-2 border-b border-[#E4E4E7] bg-[#FAFAFA] text-[10px] uppercase tracking-wider font-bold text-[#71717A]">
-                <div className="col-span-3">Manager</div>
-                <div className="col-span-1 text-right">Leads</div>
-                <div className="col-span-1 text-right">Conv %</div>
-                <div className="col-span-1 text-right">Deals</div>
-                <div className="col-span-2 text-right">Revenue</div>
-                <div className="col-span-1 text-right">Outstanding</div>
-                <div className="col-span-1 text-right">Coll.</div>
-                <div className="col-span-1 text-right">Delays</div>
-                <div className="col-span-1 text-right">Score</div>
+                <div className="col-span-3">{t('w14_team_manager')}</div>
+                <div className="col-span-1 text-right">{t('w14_team_leads')}</div>
+                <div className="col-span-1 text-right">{t('w14_team_conv')}</div>
+                <div className="col-span-1 text-right">{t('w14_team_deals')}</div>
+                <div className="col-span-2 text-right">{t('w14_team_revenue')}</div>
+                <div className="col-span-1 text-right">{t('w14_team_outstanding')}</div>
+                <div className="col-span-1 text-right">{t('w14_team_coll')}</div>
+                <div className="col-span-1 text-right">{t('w14_team_delays')}</div>
+                <div className="col-span-1 text-right">{t('w14_team_score')}</div>
               </div>
               {loading.team ? (
                 <div className="py-10 flex justify-center"><div className="w-6 h-6 border-2 border-[#18181B] border-t-transparent rounded-full animate-spin" /></div>
               ) : team.items.length === 0 ? (
-                <div className="py-12 text-center text-[#71717A] text-sm">No team activity in scope yet.</div>
+                <div className="py-12 text-center text-[#71717A] text-sm">{t('w14_team_empty')}</div>
               ) : (
                 <div className="divide-y divide-[#F4F4F5]">
                   {team.items.map((r) => {
@@ -288,8 +286,8 @@ const Operations360 = () => {
               <>
                 <div className="bg-[#FAFAFA] border border-[#E4E4E7] rounded-2xl p-4 flex items-center gap-3 flex-wrap" data-testid="sla-summary">
                   <Warning size={20} weight="bold" className={sla?.total ? 'text-red-600' : 'text-emerald-600'} />
-                  <div className="text-base font-semibold text-[#18181B]">{sla?.total || 0} active SLA violation(s)</div>
-                  <div className="text-[11px] text-[#71717A]">Across {sla?.rules?.length || 0} rules</div>
+                  <div className="text-base font-semibold text-[#18181B]">{t('w14_sla_active').replace('{n}', sla?.total || 0)}</div>
+                  <div className="text-[11px] text-[#71717A]">{t('w14_sla_across').replace('{n}', sla?.rules?.length || 0)}</div>
                 </div>
 
                 <div className="space-y-3">
@@ -299,7 +297,7 @@ const Operations360 = () => {
                         <div className="flex items-center gap-2">
                           <div className={`w-2 h-2 rounded-full ${rule.count ? 'bg-red-500' : 'bg-emerald-500'}`} />
                           <div className="text-[13px] font-semibold text-[#18181B]">{rule.label}</div>
-                          <div className="text-[11px] text-[#71717A]">Threshold: {rule.limit_label}</div>
+                          <div className="text-[11px] text-[#71717A]">{t('w14_sla_threshold')}: {rule.limit_label}</div>
                         </div>
                         <div className={`text-[13px] font-bold tabular-nums ${rule.count ? 'text-red-700' : 'text-emerald-700'}`}>{rule.count}</div>
                       </div>
@@ -318,7 +316,7 @@ const Operations360 = () => {
                           ))}
                         </div>
                       ) : (
-                        <div className="px-4 py-3 text-[12px] text-emerald-700">No violations on this rule.</div>
+                        <div className="px-4 py-3 text-[12px] text-emerald-700">{t('w14_sla_no_violations_rule')}</div>
                       )}
                     </div>
                   ))}
@@ -331,19 +329,19 @@ const Operations360 = () => {
           {tab === 'risk' ? (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <KpiTile icon={Lifebuoy} label="Total risks"     value={risk.total} tone={risk.total ? 'warn' : 'good'} testId="risk-total" onClick={() => setKindFilter('')} />
-                <KpiTile icon={Users}    label="Cold leads"      value={risk.by_kind?.lead_cold  || 0} tone={risk.by_kind?.lead_cold ? 'warn' : 'good'} testId="risk-cold-leads" onClick={() => setKindFilter('lead_cold')} />
-                <KpiTile icon={CurrencyEur} label="Financial"    value={risk.by_kind?.financial  || 0} tone={risk.by_kind?.financial ? 'warn' : 'good'} testId="risk-financial" onClick={() => setKindFilter('financial')} />
-                <KpiTile icon={Truck}    label="Delivery"        value={risk.by_kind?.delivery   || 0} tone={risk.by_kind?.delivery ? 'warn' : 'good'} testId="risk-delivery" onClick={() => setKindFilter('delivery')} />
+                <KpiTile icon={Lifebuoy} label={t('w14_risk_total')}     value={risk.total} tone={risk.total ? 'warn' : 'good'} testId="risk-total" onClick={() => setKindFilter('')} />
+                <KpiTile icon={Users}    label={t('w14_risk_cold_leads')} value={risk.by_kind?.lead_cold  || 0} tone={risk.by_kind?.lead_cold ? 'warn' : 'good'} testId="risk-cold-leads" onClick={() => setKindFilter('lead_cold')} />
+                <KpiTile icon={CurrencyEur} label={t('w14_risk_financial')} value={risk.by_kind?.financial  || 0} tone={risk.by_kind?.financial ? 'warn' : 'good'} testId="risk-financial" onClick={() => setKindFilter('financial')} />
+                <KpiTile icon={Truck}    label={t('w14_risk_delivery')}    value={risk.by_kind?.delivery   || 0} tone={risk.by_kind?.delivery ? 'warn' : 'good'} testId="risk-delivery" onClick={() => setKindFilter('delivery')} />
               </div>
 
               <div className="flex items-center gap-2 text-[12px]" data-testid="risk-filters">
-                <span className="text-[#52525B] font-semibold">Filter:</span>
+                <span className="text-[#52525B] font-semibold">{t('w360_filter')}:</span>
                 {[
-                  { id: '',          label: 'All' },
-                  { id: 'lead_cold', label: 'Cold leads' },
-                  { id: 'financial', label: 'Financial' },
-                  { id: 'delivery',  label: 'Delivery' },
+                  { id: '',          label: t('w360_all') },
+                  { id: 'lead_cold', label: t('w14_risk_cold_leads') },
+                  { id: 'financial', label: t('w14_risk_financial') },
+                  { id: 'delivery',  label: t('w14_risk_delivery') },
                 ].map((opt) => {
                   const active = kindFilter === opt.id;
                   return (
@@ -356,17 +354,17 @@ const Operations360 = () => {
 
               <div className="bg-white border border-[#E4E4E7] rounded-2xl overflow-x-auto" data-testid="risk-table">
                 <div className="grid grid-cols-12 gap-2 min-w-[720px] px-4 py-2 border-b border-[#E4E4E7] bg-[#FAFAFA] text-[10px] uppercase tracking-wider font-bold text-[#71717A]">
-                  <div className="col-span-3">Entity</div>
-                  <div className="col-span-2">Kind</div>
-                  <div className="col-span-2">Manager</div>
-                  <div className="col-span-1 text-right">Score</div>
-                  <div className="col-span-2">Segment</div>
-                  <div className="col-span-2">Top reason</div>
+                  <div className="col-span-3">{t('w14_risk_entity')}</div>
+                  <div className="col-span-2">{t('w14_risk_kind')}</div>
+                  <div className="col-span-2">{t('w14_team_manager')}</div>
+                  <div className="col-span-1 text-right">{t('w14_risk_score')}</div>
+                  <div className="col-span-2">{t('w14_risk_segment')}</div>
+                  <div className="col-span-2">{t('w14_risk_top_reason')}</div>
                 </div>
                 {loading.risk ? (
                   <div className="py-10 flex justify-center"><div className="w-6 h-6 border-2 border-[#18181B] border-t-transparent rounded-full animate-spin" /></div>
                 ) : filteredRisk.length === 0 ? (
-                  <div className="py-12 text-center text-[#71717A] text-sm">No risks in this filter — clean board.</div>
+                  <div className="py-12 text-center text-[#71717A] text-sm">{t('w14_risk_empty')}</div>
                 ) : (
                   <div className="divide-y divide-[#F4F4F5]">
                     {filteredRisk.map((it) => (
@@ -380,7 +378,7 @@ const Operations360 = () => {
                         <div className="col-span-2 text-[12px] text-[#52525B]">{KIND_LABEL[it.risk_kind] || it.risk_kind}</div>
                         <div className="col-span-2 text-[12px] text-[#52525B] truncate">{it.manager || '—'}</div>
                         <div className="col-span-1 text-right tabular-nums font-semibold">{it.score}</div>
-                        <div className="col-span-2"><Segment value={it.segment} /></div>
+                        <div className="col-span-2"><Segment value={it.segment} t={t} /></div>
                         <div className="col-span-2 text-[12px] text-[#52525B] truncate" title={(it.reasons || []).join(' · ')}>{(it.reasons && it.reasons[0]) || ''}</div>
                       </div>
                     ))}

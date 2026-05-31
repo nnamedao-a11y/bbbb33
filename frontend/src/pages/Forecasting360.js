@@ -23,6 +23,7 @@ import {
 
 import { API_URL } from '../App';
 import { PageHeader, PageTabs, HeaderActionButton } from '../components/ui/PageHeader';
+import { useLang } from '../i18n';
 
 const fmt = (n, ccy = 'EUR') => {
   const num = Number(n || 0);
@@ -49,14 +50,14 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', testId, onC
   );
 };
 
-const TABS = [
-  { key: 'overview',  label: 'Overview',  icon: ChartLine },
-  { key: 'revenue',   label: 'Revenue',   icon: TrendUp },
-  { key: 'cashflow',  label: 'Cash Flow', icon: CurrencyEur },
-  { key: 'pipeline',  label: 'Pipeline',  icon: ChartPieSlice },
-  { key: 'capacity',  label: 'Capacity',  icon: UsersThree },
-  { key: 'risk',      label: 'Risk',      icon: Lifebuoy },
-];
+const TABS_FACTORY = (t) => ([
+  { key: 'overview',  label: t('w12c_tab_overview'),  icon: ChartLine },
+  { key: 'revenue',   label: t('w12c_tab_revenue'),   icon: TrendUp },
+  { key: 'cashflow',  label: t('w12c_tab_cashflow'),  icon: CurrencyEur },
+  { key: 'pipeline',  label: t('w12c_tab_pipeline'),  icon: ChartPieSlice },
+  { key: 'capacity',  label: t('w12c_tab_capacity'),  icon: UsersThree },
+  { key: 'risk',      label: t('w12c_tab_risk'),      icon: Lifebuoy },
+]);
 
 // ─── Charts (lightweight, no extra deps) ─────────────────────────────────
 const Bars = ({ rows, valueKey = 'weighted', labelKey = 'period', ccy = 'EUR' }) => {
@@ -129,6 +130,8 @@ const SegBadge = ({ value }) => {
 // ─── Page ─────────────────────────────────────────────────────────────────
 const Forecasting360 = () => {
   const navigate = useNavigate();
+  const { t } = useLang();
+  const TABS = useMemo(() => TABS_FACTORY(t), [t]);
   const [tab, setTab] = useState('overview');
   const [data, setData]   = useState({ overview: null, revenue: null, cashflow: null, pipeline: null, capacity: null, risk: null });
   const [loading, setLoading] = useState({ overview: true });
@@ -168,11 +171,11 @@ const Forecasting360 = () => {
                 className="min-h-screen bg-[#FAFAFA] p-3 sm:p-4 lg:p-6 space-y-4" data-testid="forecast360-page">
       <PageHeader
         icon={ChartLineUp}
-        title="Forecasting 360"
-        subtitle={`Deterministic forecaster · ${data.overview?.scope?.all
-          ? 'Company-wide scope (admin)'
-          : `Scoped to ${data.overview?.scope?.managers || 0} manager(s)`}`}
-        actions={<HeaderActionButton icon={ArrowsClockwise} label="Refresh" onClick={refreshAll} testId="forecast360-refresh" />}
+        title={t('w12c_title')}
+        subtitle={`${t('w12c_subtitle')} · ${data.overview?.scope?.all
+          ? t('w360_scope_all')
+          : t('w360_scope_managers').replace('{n}', data.overview?.scope?.managers || 0)}`}
+        actions={<HeaderActionButton icon={ArrowsClockwise} label={t('w360_refresh')} onClick={refreshAll} testId="forecast360-refresh" />}
         testId="forecast360-header"
       />
 
@@ -189,15 +192,15 @@ const Forecasting360 = () => {
               <>
                 {/* HOW MUCH */}
                 <div data-testid="overview-how-much">
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">How much?</div>
+                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">{t('w12c_how_much')}</div>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     {overviewHorizons.map((h) => (
                       <KpiTile
                         key={h.days}
                         icon={TrendUp}
-                        label={`Next ${h.days} days`}
+                        label={t('w12c_next_days').replace('{n}', h.days)}
                         value={fmt(h.weighted, ccy)}
-                        hint={`${h.deals} deals · weighted by stage probability`}
+                        hint={t('w12c_deals_weighted').replace('{n}', h.deals)}
                         tone={h.weighted > 0 ? 'good' : 'neutral'}
                         testId={`overview-horizon-${h.days}`}
                         onClick={() => setTab('revenue')}
@@ -208,29 +211,29 @@ const Forecasting360 = () => {
 
                 {/* WHEN */}
                 <div data-testid="overview-when">
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">When?</div>
+                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">{t('w12c_when')}</div>
                   <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4">
                     <WeekColumns weeks={data.overview.when?.weeks || []} ccy={ccy} />
                     <div className="grid grid-cols-3 gap-3 mt-3 pt-3 border-t border-[#F4F4F5]">
-                      <div><div className="text-[10px] uppercase text-[#71717A]">Cash in (13w)</div><div className="text-[14px] font-semibold text-emerald-700 tabular-nums">{fmt(data.overview.when?.totals?.cash_in, ccy)}</div></div>
-                      <div><div className="text-[10px] uppercase text-[#71717A]">Cash out (13w)</div><div className="text-[14px] font-semibold text-red-700 tabular-nums">{fmt(data.overview.when?.totals?.cash_out, ccy)}</div></div>
-                      <div><div className="text-[10px] uppercase text-[#71717A]">Net</div><div className={`text-[14px] font-semibold tabular-nums ${(data.overview.when?.totals?.net || 0) >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>{fmt(data.overview.when?.totals?.net, ccy)}</div></div>
+                      <div><div className="text-[10px] uppercase text-[#71717A]">{t('w12c_cash_in_13w')}</div><div className="text-[14px] font-semibold text-emerald-700 tabular-nums">{fmt(data.overview.when?.totals?.cash_in, ccy)}</div></div>
+                      <div><div className="text-[10px] uppercase text-[#71717A]">{t('w12c_cash_out_13w')}</div><div className="text-[14px] font-semibold text-red-700 tabular-nums">{fmt(data.overview.when?.totals?.cash_out, ccy)}</div></div>
+                      <div><div className="text-[10px] uppercase text-[#71717A]">{t('w12c_net')}</div><div className={`text-[14px] font-semibold tabular-nums ${(data.overview.when?.totals?.net || 0) >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>{fmt(data.overview.when?.totals?.net, ccy)}</div></div>
                     </div>
                   </div>
                 </div>
 
                 {/* WHAT CAN DERAIL IT */}
                 <div data-testid="overview-derail">
-                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">What can derail it?</div>
+                  <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">{t('w12c_derail')}</div>
                   <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                      <KpiTile icon={Warning}    label="Risk total"    value={fmt(data.overview.derail?.risk_total, ccy)} tone={(data.overview.derail?.risk_total || 0) > 0 ? 'warn' : 'good'} testId="derail-risk-total" />
-                      <KpiTile icon={Heartbeat}  label="Risk share"    value={`${data.overview.derail?.risk_share_pct || 0}%`} tone={(data.overview.derail?.risk_share_pct || 0) > 30 ? 'bad' : (data.overview.derail?.risk_share_pct || 0) > 10 ? 'warn' : 'good'} testId="derail-risk-share" />
-                      <KpiTile icon={CurrencyEur} label="Financial"    value={fmt(data.overview.derail?.by_kind?.financial, ccy)} tone={(data.overview.derail?.by_kind?.financial || 0) > 0 ? 'warn' : 'good'} testId="derail-financial" />
-                      <KpiTile icon={Boat}       label="Delivery"      value={fmt(data.overview.derail?.by_kind?.delivery,  ccy)} tone={(data.overview.derail?.by_kind?.delivery  || 0) > 0 ? 'warn' : 'good'} testId="derail-delivery" />
+                      <KpiTile icon={Warning}    label={t('w12c_risk_total')}    value={fmt(data.overview.derail?.risk_total, ccy)} tone={(data.overview.derail?.risk_total || 0) > 0 ? 'warn' : 'good'} testId="derail-risk-total" />
+                      <KpiTile icon={Heartbeat}  label={t('w12c_risk_share')}    value={`${data.overview.derail?.risk_share_pct || 0}%`} tone={(data.overview.derail?.risk_share_pct || 0) > 30 ? 'bad' : (data.overview.derail?.risk_share_pct || 0) > 10 ? 'warn' : 'good'} testId="derail-risk-share" />
+                      <KpiTile icon={CurrencyEur} label={t('w14_risk_financial')} value={fmt(data.overview.derail?.by_kind?.financial, ccy)} tone={(data.overview.derail?.by_kind?.financial || 0) > 0 ? 'warn' : 'good'} testId="derail-financial" />
+                      <KpiTile icon={Boat}       label={t('w14_risk_delivery')}  value={fmt(data.overview.derail?.by_kind?.delivery,  ccy)} tone={(data.overview.derail?.by_kind?.delivery  || 0) > 0 ? 'warn' : 'good'} testId="derail-delivery" />
                     </div>
                     {(data.overview.derail?.top_items || []).length === 0 ? (
-                      <div className="text-sm text-[#71717A] py-2">No deals are dragging the forecast right now — clean board.</div>
+                      <div className="text-sm text-[#71717A] py-2">{t('w12c_no_derail')}</div>
                     ) : (
                       <div className="divide-y divide-[#F4F4F5]" data-testid="derail-top-items">
                         {(data.overview.derail?.top_items || []).map((it) => (

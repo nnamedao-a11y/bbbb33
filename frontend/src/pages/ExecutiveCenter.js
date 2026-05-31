@@ -23,6 +23,7 @@ import {
 } from '@phosphor-icons/react';
 
 import { API_URL } from '../App';
+import { useLang } from '../i18n';
 
 const fmt = (n, ccy = 'EUR') => {
   const num = Number(n || 0);
@@ -93,16 +94,18 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', onClick, te
   );
 };
 
-const TABS = [
-  { key: 'dashboard',   label: 'Dashboard',   icon: Crown },
-  { key: 'forecast',    label: 'Forecast',    icon: ChartLine },
-  { key: 'bottlenecks', label: 'Bottlenecks', icon: Lightning },
-  { key: 'risks',       label: 'Risks',       icon: Lifebuoy },
-  { key: 'team',        label: 'Team',        icon: UsersThree },
-];
+const TABS_FACTORY = (t) => ([
+  { key: 'dashboard',   label: t('w16_tab_dashboard'),   icon: Crown },
+  { key: 'forecast',    label: t('w16_tab_forecast'),    icon: ChartLine },
+  { key: 'bottlenecks', label: t('w16_tab_bottlenecks'), icon: Lightning },
+  { key: 'risks',       label: t('w16_tab_risks'),       icon: Lifebuoy },
+  { key: 'team',        label: t('w16_tab_team'),        icon: UsersThree },
+]);
 
 export default function ExecutiveCenter() {
   const navigate = useNavigate();
+  const { t } = useLang();
+  const TABS = useMemo(() => TABS_FACTORY(t), [t]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') || 'dashboard');
   const [data, setData] = useState({});
@@ -120,9 +123,9 @@ export default function ExecutiveCenter() {
       const { data: res } = await axios.get(`${API_URL}/api/executive/${key}`, { headers });
       setData_(key, res?.data || null);
     } catch (e) {
-      toast.error(`Failed to load ${key}`);
+      toast.error(t('w16_load_fail').replace('{key}', key));
     } finally { setLoad_(key, false); }
-  }, [headers]);
+  }, [headers, t]);
 
   useEffect(() => {
     setSearchParams((prev) => { const next = new URLSearchParams(prev); next.set('tab', tab); return next; });
@@ -145,13 +148,13 @@ export default function ExecutiveCenter() {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-[#18181B] text-white flex items-center justify-center flex-shrink-0"><Crown size={20} weight="bold" /></div>
           <div>
-            <h1 className="text-2xl font-bold text-[#18181B]">Executive Center</h1>
-            <p className="text-[12px] text-[#71717A]">Owner dashboard — today · forecast · bottlenecks · risks · team</p>
+            <h1 className="text-2xl font-bold text-[#18181B]">{t('w16_title')}</h1>
+            <p className="text-[12px] text-[#71717A]">{t('w16_subtitle')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={refresh} className="inline-flex items-center gap-2 px-3 py-2 border border-[#E4E4E7] bg-white rounded-xl text-[12px] font-semibold hover:bg-[#FAFAFA]" data-testid="exec-refresh">
-            <ArrowsClockwise size={14} weight="bold" /> Refresh
+            <ArrowsClockwise size={14} weight="bold" /> {t('w360_refresh')}
           </button>
         </div>
       </div>
@@ -178,46 +181,46 @@ export default function ExecutiveCenter() {
           : dashboard ? (
             <>
               {/* Three answer-blocks: today / money / contracts */}
-              <Section title="Pipeline today" question="What's flowing through the system?">
+              <Section title={t('w16_sec_pipeline')} question={t('w16_sec_pipeline_q')}>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="dash-pipeline">
-                  <KpiTile icon={Users}     label="Active leads"     value={fmtN(dashboard.tiles.active_leads)} tone="neutral" onClick={() => goto('/admin/leads')} />
-                  <KpiTile icon={Buildings} label="Active customers" value={fmtN(dashboard.tiles.active_customers)} tone="neutral" onClick={() => goto('/admin/customers')} />
-                  <KpiTile icon={Briefcase} label="Active deals"     value={fmtN(dashboard.tiles.active_deals)} tone="accent" onClick={() => goto('/admin/deals')} />
-                  <KpiTile icon={Truck}     label="Cars in transit"  value={fmtN(dashboard.tiles.cars_in_transit)} hint={`${dashboard.tiles.critical_deliveries} critical`} tone={dashboard.tiles.critical_deliveries > 0 ? 'bad' : 'neutral'} onClick={() => goto('/admin/operations')} />
+                  <KpiTile icon={Users}     label={t('w16_kpi_active_leads')}     value={fmtN(dashboard.tiles.active_leads)} tone="neutral" onClick={() => goto('/admin/leads')} />
+                  <KpiTile icon={Buildings} label={t('w16_kpi_active_customers')} value={fmtN(dashboard.tiles.active_customers)} tone="neutral" onClick={() => goto('/admin/customers')} />
+                  <KpiTile icon={Briefcase} label={t('w16_kpi_active_deals')}     value={fmtN(dashboard.tiles.active_deals)} tone="accent" onClick={() => goto('/admin/deals')} />
+                  <KpiTile icon={Truck}     label={t('w16_kpi_cars_transit')}     value={fmtN(dashboard.tiles.cars_in_transit)} hint={t('w16_kpi_critical').replace('{n}', dashboard.tiles.critical_deliveries)} tone={dashboard.tiles.critical_deliveries > 0 ? 'bad' : 'neutral'} onClick={() => goto('/admin/operations')} />
                 </div>
               </Section>
 
-              <Section title="Money MTD" question="What did the company collect this month?">
+              <Section title={t('w16_sec_money')} question={t('w16_sec_money_q')}>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="dash-money">
-                  <KpiTile icon={CurrencyEur}        label="Revenue MTD"    value={fmt(dashboard.tiles.revenue_mtd,  dashboard.currency)} tone="good" onClick={() => goto('/admin/finance')} />
-                  <KpiTile icon={ArrowUp}            label="Profit MTD"     value={fmt(dashboard.tiles.profit_mtd,   dashboard.currency)} tone="good" />
-                  <KpiTile icon={ArrowDown}          label="Outstanding"    value={fmt(dashboard.tiles.outstanding,  dashboard.currency)} tone={dashboard.tiles.outstanding > 0 ? 'warn' : 'neutral'} onClick={() => goto('/admin/finance?tab=outstanding')} />
-                  <KpiTile icon={ClockCounterClockwise} label="Collections"  value={fmtN(dashboard.tiles.collections)} hint="deals needing chase" tone={dashboard.tiles.collections > 0 ? 'warn' : 'good'} />
+                  <KpiTile icon={CurrencyEur}        label={t('w16_kpi_revenue_mtd')} value={fmt(dashboard.tiles.revenue_mtd,  dashboard.currency)} tone="good" onClick={() => goto('/admin/finance')} />
+                  <KpiTile icon={ArrowUp}            label={t('w16_kpi_profit_mtd')}  value={fmt(dashboard.tiles.profit_mtd,   dashboard.currency)} tone="good" />
+                  <KpiTile icon={ArrowDown}          label={t('w16_kpi_outstanding')} value={fmt(dashboard.tiles.outstanding,  dashboard.currency)} tone={dashboard.tiles.outstanding > 0 ? 'warn' : 'neutral'} onClick={() => goto('/admin/finance?tab=outstanding')} />
+                  <KpiTile icon={ClockCounterClockwise} label={t('w16_kpi_collections')} value={fmtN(dashboard.tiles.collections)} hint={t('w16_kpi_coll_hint')} tone={dashboard.tiles.collections > 0 ? 'warn' : 'good'} />
                 </div>
               </Section>
 
-              <Section title="Contracts & risk" question="What is legally blocking the money?">
+              <Section title={t('w16_sec_contracts')} question={t('w16_sec_contracts_q')}>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="dash-contracts">
-                  <KpiTile icon={FileText}    label="Unsigned contracts" value={fmtN(dashboard.tiles.unsigned_contracts)} hint={`${fmt(dashboard.tiles.unsigned_value, dashboard.currency)} stuck`} tone={dashboard.tiles.unsigned_contracts > 0 ? 'bad' : 'good'} onClick={() => goto('/admin/contracts?tab=risk')} />
-                  <KpiTile icon={ShieldCheck} label="Pending approvals"  value={fmtN(dashboard.tiles.pending_approvals)}  tone={dashboard.tiles.pending_approvals > 0 ? 'warn' : 'good'} onClick={() => goto('/admin/contracts?tab=approvals')} />
-                  <KpiTile icon={ClockCounterClockwise} label="Expiring (≤7d)" value={fmtN(dashboard.tiles.expiring_contracts)} tone={dashboard.tiles.expiring_contracts > 0 ? 'warn' : 'good'} />
-                  <KpiTile icon={Warning}     label="Revenue at risk"    value={fmt(dashboard.tiles.revenue_at_risk, dashboard.currency)} hint="from forecast" tone={dashboard.tiles.revenue_at_risk > 0 ? 'bad' : 'good'} onClick={() => goto('/admin/forecast?tab=risk')} />
+                  <KpiTile icon={FileText}    label={t('w16_kpi_unsigned')} value={fmtN(dashboard.tiles.unsigned_contracts)} hint={t('w16_kpi_unsigned_hint').replace('{v}', fmt(dashboard.tiles.unsigned_value, dashboard.currency))} tone={dashboard.tiles.unsigned_contracts > 0 ? 'bad' : 'good'} onClick={() => goto('/admin/contracts?tab=risk')} />
+                  <KpiTile icon={ShieldCheck} label={t('w16_kpi_pending')}  value={fmtN(dashboard.tiles.pending_approvals)}  tone={dashboard.tiles.pending_approvals > 0 ? 'warn' : 'good'} onClick={() => goto('/admin/contracts?tab=approvals')} />
+                  <KpiTile icon={ClockCounterClockwise} label={t('w16_kpi_expiring')} value={fmtN(dashboard.tiles.expiring_contracts)} tone={dashboard.tiles.expiring_contracts > 0 ? 'warn' : 'good'} />
+                  <KpiTile icon={Warning}     label={t('w16_kpi_at_risk')}  value={fmt(dashboard.tiles.revenue_at_risk, dashboard.currency)} hint={t('w16_kpi_at_risk_hint')} tone={dashboard.tiles.revenue_at_risk > 0 ? 'bad' : 'good'} onClick={() => goto('/admin/forecast?tab=risk')} />
                 </div>
               </Section>
 
               {/* Forecast strip — 30 / 60 / 90 */}
-              <Section title="Outlook" question="What will happen next 30 / 60 / 90 days?">
+              <Section title={t('w16_sec_outlook')} question={t('w16_sec_outlook_q')}>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3" data-testid="dash-horizons">
                   {['30','60','90'].map((h) => {
                     const b = dashboard.horizons?.[h] || {};
                     return (
                       <div key={h} className="bg-white border border-[#E4E4E7] rounded-2xl p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A]">+{h} days</div>
-                          <div className="text-[11px] text-[#71717A] tabular-nums">{b.deals || 0} deals</div>
+                          <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A]">{t('w16_horizon_days').replace('{n}', h)}</div>
+                          <div className="text-[11px] text-[#71717A] tabular-nums">{t('w16_horizon_deals').replace('{n}', b.deals || 0)}</div>
                         </div>
                         <div className="text-[20px] font-bold text-[#18181B] tabular-nums">{fmt(b.weighted, dashboard.currency)}</div>
-                        <div className="text-[11px] text-[#71717A] mt-1">weighted · gross {fmt(b.gross, dashboard.currency)} · profit {fmt(b.profit, dashboard.currency)}</div>
+                        <div className="text-[11px] text-[#71717A] mt-1">{t('w16_horizon_meta').replace('{g}', fmt(b.gross, dashboard.currency)).replace('{p}', fmt(b.profit, dashboard.currency))}</div>
                       </div>
                     );
                   })}

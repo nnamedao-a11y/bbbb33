@@ -23,6 +23,7 @@ import {
 } from '@phosphor-icons/react';
 
 import { API_URL } from '../App';
+import { useLang } from '../i18n';
 
 const fmt   = (n, ccy = 'EUR') => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: ccy, maximumFractionDigits: 0 }).format(Number(n || 0)); } catch { return `${ccy} ${Number(n || 0).toFixed(0)}`; } };
 const fmtN  = (n) => new Intl.NumberFormat('en-US').format(Number(n || 0));
@@ -65,15 +66,17 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', onClick, te
   );
 };
 
-const TABS = [
-  { key: 'inbox',     label: 'Inbox',       icon: Tray },
-  { key: 'my',        label: 'My Actions',  icon: User },
-  { key: 'team',      label: 'Team',        icon: UsersThree },
-  { key: 'analytics', label: 'Analytics',   icon: ChartLine },
-];
+const TABS_FACTORY = (t) => ([
+  { key: 'inbox',     label: t('w17_tab_inbox'),     icon: Tray },
+  { key: 'my',        label: t('w17_tab_my'),        icon: User },
+  { key: 'team',      label: t('w17_tab_team'),      icon: UsersThree },
+  { key: 'analytics', label: t('w17_tab_analytics'), icon: ChartLine },
+]);
 
 export default function ActionCenter() {
   const navigate = useNavigate();
+  const { t } = useLang();
+  const TABS = useMemo(() => TABS_FACTORY(t), [t]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') || 'inbox');
   const [data, setData] = useState({});
@@ -143,19 +146,19 @@ export default function ActionCenter() {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-[#18181B] text-white flex items-center justify-center flex-shrink-0"><Lightning size={20} weight="bold" /></div>
           <div>
-            <h1 className="text-2xl font-bold text-[#18181B]">Action Center</h1>
-            <p className="text-[12px] text-[#71717A]">Turn every risk into action — owner · priority · due · resolution</p>
+            <h1 className="text-2xl font-bold text-[#18181B]">{t('w17_title')}</h1>
+            <p className="text-[12px] text-[#71717A]">{t('w17_subtitle')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={syncSources} className="inline-flex items-center gap-2 px-3 py-2 border border-[#E4E4E7] bg-white rounded-xl text-[12px] font-semibold hover:bg-[#FAFAFA]" data-testid="action-sync">
-            <Sparkle size={14} weight="bold" /> Sync from sources
+            <Sparkle size={14} weight="bold" /> {t('w17_sync')}
           </button>
           <button onClick={refresh} className="inline-flex items-center gap-2 px-3 py-2 border border-[#E4E4E7] bg-white rounded-xl text-[12px] font-semibold hover:bg-[#FAFAFA]" data-testid="action-refresh">
-            <ArrowsClockwise size={14} weight="bold" /> Refresh
+            <ArrowsClockwise size={14} weight="bold" /> {t('w360_refresh')}
           </button>
           <button onClick={() => setCreating(true)} className="inline-flex items-center gap-2 px-3 py-2 bg-[#18181B] text-white rounded-xl text-[12px] font-semibold hover:bg-black" data-testid="action-create">
-            <Plus size={14} weight="bold" /> New action
+            <Plus size={14} weight="bold" /> {t('w17_new')}
           </button>
         </div>
       </div>
@@ -176,12 +179,12 @@ export default function ActionCenter() {
         {tab === 'inbox' ? (loading.inbox && !inbox ? <Spinner /> : inbox ? (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="inbox-kpis">
-              <KpiTile icon={Tray}     label="Open actions"  value={fmtN(inbox.total)} hint={`${fmt(inbox.impact_total, inbox.currency)} at stake`} tone={inbox.total > 0 ? 'warn' : 'good'} />
-              <KpiTile icon={Warning}  label="Overdue"       value={fmtN(inbox.overdue)} tone={inbox.overdue > 0 ? 'bad' : 'good'} />
-              <KpiTile icon={Lightning} label="Critical"     value={fmtN(inbox.by_priority?.critical || 0)} hint={fmt(inbox.impact_critical, inbox.currency)} tone={(inbox.by_priority?.critical || 0) > 0 ? 'bad' : 'good'} />
-              <KpiTile icon={Clock}    label="High priority" value={fmtN(inbox.by_priority?.high || 0)} tone={(inbox.by_priority?.high || 0) > 0 ? 'warn' : 'neutral'} />
+              <KpiTile icon={Tray}     label={t('w17_kpi_open')}      value={fmtN(inbox.total)} hint={t('w17_kpi_at_stake').replace('{v}', fmt(inbox.impact_total, inbox.currency))} tone={inbox.total > 0 ? 'warn' : 'good'} />
+              <KpiTile icon={Warning}  label={t('w17_kpi_overdue')}   value={fmtN(inbox.overdue)} tone={inbox.overdue > 0 ? 'bad' : 'good'} />
+              <KpiTile icon={Lightning} label={t('w17_kpi_critical')} value={fmtN(inbox.by_priority?.critical || 0)} hint={fmt(inbox.impact_critical, inbox.currency)} tone={(inbox.by_priority?.critical || 0) > 0 ? 'bad' : 'good'} />
+              <KpiTile icon={Clock}    label={t('w17_kpi_high')}      value={fmtN(inbox.by_priority?.high || 0)} tone={(inbox.by_priority?.high || 0) > 0 ? 'warn' : 'neutral'} />
             </div>
-            <ActionTable items={inbox.items || []} onClick={(a) => setDetail(a)} ccy={inbox.currency} testId="inbox-table" />
+            <ActionTable items={inbox.items || []} onClick={(a) => setDetail(a)} ccy={inbox.currency} testId="inbox-table" t={t} />
           </>
         ) : null) : null}
 
@@ -189,24 +192,25 @@ export default function ActionCenter() {
         {tab === 'my' ? (loading.my && !my ? <Spinner /> : my ? (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="my-kpis">
-              <KpiTile icon={Warning}  label="Overdue"   value={fmtN(my.buckets?.overdue?.total || 0)}   tone={(my.buckets?.overdue?.total || 0) > 0 ? 'bad' : 'good'} />
-              <KpiTile icon={Clock}    label="Today"     value={fmtN(my.buckets?.today?.total || 0)}     tone="warn" />
-              <KpiTile icon={Sparkle}  label="This week" value={fmtN(my.buckets?.this_week?.total || 0)} tone="accent" />
-              <KpiTile icon={Tray}     label="Later"     value={fmtN(my.buckets?.later?.total || 0)}     tone="neutral" />
+              <KpiTile icon={Warning}  label={t('w17_bk_overdue')}  value={fmtN(my.buckets?.overdue?.total || 0)}   tone={(my.buckets?.overdue?.total || 0) > 0 ? 'bad' : 'good'} />
+              <KpiTile icon={Clock}    label={t('w17_bk_today')}    value={fmtN(my.buckets?.today?.total || 0)}     tone="warn" />
+              <KpiTile icon={Sparkle}  label={t('w17_bk_week')}     value={fmtN(my.buckets?.this_week?.total || 0)} tone="accent" />
+              <KpiTile icon={Tray}     label={t('w17_bk_later')}    value={fmtN(my.buckets?.later?.total || 0)}     tone="neutral" />
             </div>
             {['overdue', 'today', 'this_week', 'later'].map((bk) => {
               const b = my.buckets?.[bk]; if (!b || !b.total) return null;
+              const bucketLabel = bk === 'overdue' ? t('w17_bk_overdue') : bk === 'today' ? t('w17_bk_today') : bk === 'this_week' ? t('w17_bk_week') : t('w17_bk_later');
               return (
                 <div key={bk} data-testid={`my-bucket-${bk}`}>
                   <div className="flex items-baseline justify-between mb-2 px-1">
-                    <h3 className="text-[14px] font-bold text-[#18181B] capitalize">{bk.replace('_', ' ')}</h3>
-                    <span className="text-[11px] text-[#71717A]">{b.total} action{b.total === 1 ? '' : 's'}</span>
+                    <h3 className="text-[14px] font-bold text-[#18181B]">{bucketLabel}</h3>
+                    <span className="text-[11px] text-[#71717A]">{(b.total === 1 ? t('w17_bk_action_one') : t('w17_bk_actions')).replace('{n}', b.total)}</span>
                   </div>
-                  <ActionTable items={b.items || []} onClick={(a) => setDetail(a)} ccy={my.currency} testId={`my-table-${bk}`} hideOwner />
+                  <ActionTable items={b.items || []} onClick={(a) => setDetail(a)} ccy={my.currency} testId={`my-table-${bk}`} hideOwner t={t} />
                 </div>
               );
             })}
-            {my.total === 0 ? <div className="bg-white border border-[#E4E4E7] rounded-2xl p-6 text-center text-sm text-[#71717A]">Inbox zero. Nothing assigned to you right now.</div> : null}
+            {my.total === 0 ? <div className="bg-white border border-[#E4E4E7] rounded-2xl p-6 text-center text-sm text-[#71717A]">{t('w17_inbox_zero')}</div> : null}
           </>
         ) : null) : null}
 
@@ -216,20 +220,20 @@ export default function ActionCenter() {
             <table className="w-full text-[13px]" data-testid="team-table">
               <thead className="bg-[#FAFAFA] text-left text-[10px] uppercase tracking-wider text-[#71717A]">
                 <tr>
-                  <th className="px-4 py-3">Owner</th>
-                  <th className="px-4 py-3 text-right">Open</th>
-                  <th className="px-4 py-3 text-right">In progress</th>
-                  <th className="px-4 py-3 text-right">Snoozed</th>
-                  <th className="px-4 py-3 text-right">Overdue</th>
-                  <th className="px-4 py-3 text-right">Escalated</th>
-                  <th className="px-4 py-3 text-right">Resolved today</th>
-                  <th className="px-4 py-3 text-right">Avg resolution</th>
-                  <th className="px-4 py-3 text-right">Open €</th>
-                  <th className="px-4 py-3 text-right">SLA</th>
+                  <th className="px-4 py-3">{t('w17_t_owner')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_open')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_in_progress')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_snoozed')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_kpi_overdue')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_escalated')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_resolved_today')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_avg_resolution')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_open_eur')}</th>
+                  <th className="px-4 py-3 text-right">{t('w17_t_sla')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F4F4F5]">
-                {(team.items || []).length === 0 ? <tr><td colSpan={10} className="px-4 py-6 text-center text-sm text-[#71717A]">No team data yet.</td></tr>
+                {(team.items || []).length === 0 ? <tr><td colSpan={10} className="px-4 py-6 text-center text-sm text-[#71717A]">{t('w17_t_empty')}</td></tr>
                 : (team.items || []).map((r) => (
                   <tr key={r.owner_id || r.owner_name} className="hover:bg-[#FAFAFA]" data-testid={`team-row-${r.owner_id || 'unassigned'}`}>
                     <td className="px-4 py-3 font-medium text-[#18181B]">{r.owner_name}</td>
@@ -255,14 +259,14 @@ export default function ActionCenter() {
         {tab === 'analytics' ? (loading.analytics && !analytics ? <Spinner /> : analytics ? (
           <>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3" data-testid="analytics-kpis">
-              <KpiTile icon={Plus}        label={`Created (${analytics.window_days}d)`} value={fmtN(analytics.created)}  tone="neutral" />
-              <KpiTile icon={CheckCircle} label="Resolved"   value={fmtN(analytics.resolved)} tone="good" />
-              <KpiTile icon={Clock}       label="Avg resolution" value={analytics.avg_resolution_hours == null ? '—' : `${analytics.avg_resolution_hours}h`} tone="neutral" />
-              <KpiTile icon={Tray}        label="Open now"   value={fmtN(analytics.open_now)} tone={analytics.open_now > 0 ? 'warn' : 'good'} />
-              <KpiTile icon={Warning}     label="Overdue %"  value={`${analytics.overdue_pct}%`} hint={`${analytics.overdue_now} overdue`} tone={analytics.overdue_pct > 25 ? 'bad' : analytics.overdue_pct > 10 ? 'warn' : 'good'} />
+              <KpiTile icon={Plus}        label={t('w17_a_created').replace('{n}', analytics.window_days)} value={fmtN(analytics.created)}  tone="neutral" />
+              <KpiTile icon={CheckCircle} label={t('w17_a_resolved')}   value={fmtN(analytics.resolved)} tone="good" />
+              <KpiTile icon={Clock}       label={t('w17_a_avg_res')}    value={analytics.avg_resolution_hours == null ? '—' : `${analytics.avg_resolution_hours}h`} tone="neutral" />
+              <KpiTile icon={Tray}        label={t('w17_a_open_now')}   value={fmtN(analytics.open_now)} tone={analytics.open_now > 0 ? 'warn' : 'good'} />
+              <KpiTile icon={Warning}     label={t('w17_a_overdue_pct')} value={`${analytics.overdue_pct}%`} hint={t('w17_a_overdue_hint').replace('{n}', analytics.overdue_now)} tone={analytics.overdue_pct > 25 ? 'bad' : analytics.overdue_pct > 10 ? 'warn' : 'good'} />
             </div>
             <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4" data-testid="analytics-chart">
-              <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">Daily created vs resolved</div>
+              <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">{t('w17_a_daily')}</div>
               <div className="flex items-end gap-1 h-32">
                 {(analytics.daily || []).map((d, i) => {
                   const maxV = Math.max(1, ...(analytics.daily || []).map((x) => Math.max(x.created, x.resolved)));
@@ -277,13 +281,13 @@ export default function ActionCenter() {
                 })}
               </div>
               <div className="flex items-center gap-3 mt-2 text-[11px] text-[#71717A]">
-                <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 bg-indigo-200 rounded" />Created</span>
-                <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 bg-emerald-200 rounded" />Resolved</span>
+                <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 bg-indigo-200 rounded" />{t('w17_a_legend_created')}</span>
+                <span className="inline-flex items-center gap-1"><span className="inline-block w-3 h-3 bg-emerald-200 rounded" />{t('w17_a_legend_resolved')}</span>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4" data-testid="analytics-by-source">
-                <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">By source</div>
+                <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">{t('w17_a_by_source')}</div>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(analytics.by_source || {}).map(([s, n]) => (
                     <div key={s} className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#E4E4E7] rounded-xl"><SourceBadge value={s} /><span className="font-semibold tabular-nums text-[13px]">{n}</span></div>
@@ -291,7 +295,7 @@ export default function ActionCenter() {
                 </div>
               </div>
               <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4" data-testid="analytics-by-priority">
-                <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">By priority</div>
+                <div className="text-[10px] uppercase tracking-wider font-bold text-[#71717A] mb-2">{t('w17_a_by_priority')}</div>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(analytics.by_priority || {}).map(([p, n]) => (
                     <div key={p} className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#E4E4E7] rounded-xl"><PrioBadge value={p} /><span className="font-semibold tabular-nums text-[13px]">{n}</span></div>
@@ -312,26 +316,26 @@ export default function ActionCenter() {
       {creating ? (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setCreating(false)} data-testid="create-modal">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-bold text-[#18181B] mb-3">New action</h3>
-            <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">Title</label>
-            <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="w-full mt-1 mb-3 px-3 py-2 border border-[#E4E4E7] rounded-lg text-[14px]" placeholder="What needs to happen?" data-testid="draft-title" />
-            <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">Description</label>
-            <textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className="w-full mt-1 mb-3 px-3 py-2 border border-[#E4E4E7] rounded-lg text-[13px] h-20" placeholder="Optional context" data-testid="draft-description" />
+            <h3 className="text-lg font-bold text-[#18181B] mb-3">{t('w17_form_new')}</h3>
+            <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">{t('w17_form_title')}</label>
+            <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="w-full mt-1 mb-3 px-3 py-2 border border-[#E4E4E7] rounded-lg text-[14px]" placeholder={t('w17_form_title_ph')} data-testid="draft-title" />
+            <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">{t('w17_form_description')}</label>
+            <textarea value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className="w-full mt-1 mb-3 px-3 py-2 border border-[#E4E4E7] rounded-lg text-[13px] h-20" placeholder={t('w17_form_description_ph')} data-testid="draft-description" />
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
-                <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">Priority</label>
+                <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">{t('w17_form_priority')}</label>
                 <select value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value })} className="w-full mt-1 px-3 py-2 border border-[#E4E4E7] rounded-lg text-[13px]" data-testid="draft-priority">
                   {['critical', 'high', 'medium', 'low'].map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">Due date</label>
+                <label className="text-[11px] uppercase tracking-wider font-bold text-[#71717A]">{t('w17_form_due')}</label>
                 <input type="datetime-local" value={draft.due_at} onChange={(e) => setDraft({ ...draft, due_at: e.target.value ? new Date(e.target.value).toISOString() : '' })} className="w-full mt-1 px-3 py-2 border border-[#E4E4E7] rounded-lg text-[13px]" data-testid="draft-due" />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-2">
-              <button onClick={() => setCreating(false)} className="px-3 py-2 border border-[#E4E4E7] rounded-lg text-[12px] font-semibold">Cancel</button>
-              <button onClick={createManual} className="px-3 py-2 bg-[#18181B] text-white rounded-lg text-[12px] font-semibold" data-testid="draft-submit">Create</button>
+              <button onClick={() => setCreating(false)} className="px-3 py-2 border border-[#E4E4E7] rounded-lg text-[12px] font-semibold">{t('w17_btn_cancel')}</button>
+              <button onClick={createManual} className="px-3 py-2 bg-[#18181B] text-white rounded-lg text-[12px] font-semibold" data-testid="draft-submit">{t('w17_btn_create')}</button>
             </div>
           </div>
         </div>
@@ -342,20 +346,20 @@ export default function ActionCenter() {
 
 const Spinner = () => <div className="flex justify-center py-16"><div className="w-7 h-7 border-2 border-[#18181B] border-t-transparent rounded-full animate-spin" /></div>;
 
-const ActionTable = ({ items, onClick, ccy, testId, hideOwner }) => {
-  if (!items.length) return <div className="bg-white border border-[#E4E4E7] rounded-2xl p-6 text-center text-sm text-[#71717A]">No actions here.</div>;
+const ActionTable = ({ items, onClick, ccy, testId, hideOwner, t }) => {
+  if (!items.length) return <div className="bg-white border border-[#E4E4E7] rounded-2xl p-6 text-center text-sm text-[#71717A]">{t ? t('w17_no_actions') : 'No actions here.'}</div>;
   return (
     <div className="bg-white border border-[#E4E4E7] rounded-2xl overflow-hidden">
       <table className="w-full text-[13px]" data-testid={testId}>
         <thead className="bg-[#FAFAFA] text-left text-[10px] uppercase tracking-wider text-[#71717A]">
           <tr>
-            <th className="px-4 py-3">Priority</th>
-            <th className="px-4 py-3">Source</th>
-            <th className="px-4 py-3">Title</th>
-            {hideOwner ? null : <th className="px-4 py-3">Owner</th>}
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3 text-right">Impact</th>
-            <th className="px-4 py-3">Due</th>
+            <th className="px-4 py-3">{t ? t('w17_col_priority') : 'Priority'}</th>
+            <th className="px-4 py-3">{t ? t('w17_col_source') : 'Source'}</th>
+            <th className="px-4 py-3">{t ? t('w17_col_title') : 'Title'}</th>
+            {hideOwner ? null : <th className="px-4 py-3">{t ? t('w17_col_owner') : 'Owner'}</th>}
+            <th className="px-4 py-3">{t ? t('w17_col_status') : 'Status'}</th>
+            <th className="px-4 py-3 text-right">{t ? t('w17_col_impact') : 'Impact'}</th>
+            <th className="px-4 py-3">{t ? t('w17_col_due') : 'Due'}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[#F4F4F5]">

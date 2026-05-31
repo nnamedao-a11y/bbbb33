@@ -30,6 +30,7 @@ import {
 
 import { API_URL } from '../App';
 import { PageHeader, PageTabs, HeaderActionButton } from '../components/ui/PageHeader';
+import { useLang } from '../i18n';
 
 const fmtN  = (n) => new Intl.NumberFormat('en-US').format(Number(n || 0));
 const fmtDT = (iso) => {
@@ -123,12 +124,12 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', onClick, te
   );
 };
 
-const TABS = [
-  { key: 'inbox',       label: 'Inbox',        icon: Tray },
-  { key: 'preferences', label: 'Preferences',  icon: Sliders },
-  { key: 'analytics',   label: 'Analytics',    icon: ChartLine },
-  { key: 'sla',         label: 'SLA Engine',   icon: ShieldCheck },
-];
+const TABS_FACTORY = (t) => ([
+  { key: 'inbox',       label: t('w18_tab_inbox'),        icon: Tray },
+  { key: 'preferences', label: t('w18_tab_preferences'),  icon: Sliders },
+  { key: 'analytics',   label: t('w18_tab_analytics'),    icon: ChartLine },
+  { key: 'sla',         label: t('w18_tab_sla'),          icon: ShieldCheck },
+]);
 
 const TabButton = ({ tab, active, onClick }) => {
   const Icon = tab.icon;
@@ -150,6 +151,8 @@ const TabButton = ({ tab, active, onClick }) => {
 
 export default function NotificationCenter() {
   const navigate = useNavigate();
+  const { t } = useLang();
+  const TABS = useMemo(() => TABS_FACTORY(t), [t]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(searchParams.get('tab') || 'inbox');
 
@@ -289,7 +292,7 @@ export default function NotificationCenter() {
         icon={BellRinging}
         title={(
           <span className="inline-flex items-center gap-3">
-            Notification Center
+            {t('w18_title')}
             {(inboxKpi.unread > 0) && (
               <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold">
                 {inboxKpi.unread}
@@ -297,18 +300,18 @@ export default function NotificationCenter() {
             )}
           </span>
         )}
-        subtitle="Risk → Action → Notification → Escalation → Resolution → Analytics · SLA engine auto-promotes overdue work (24h owner · 72h team lead · 7d admin)"
+        subtitle={t('w18_subtitle')}
         actions={(
           <>
             <HeaderActionButton
               icon={Lightning}
-              label="Action Center"
+              label={t('w17_title')}
               onClick={() => navigate('/admin/actions')}
               testId="notif-go-actions"
             />
             <HeaderActionButton
               icon={ShieldCheck}
-              label={loading.scan ? 'Scanning…' : 'Run SLA Scan'}
+              label={loading.scan ? `${t('w18_run_scan')}…` : t('w18_run_scan')}
               onClick={runEscalationScan}
               variant="primary"
               disabled={loading.scan}
@@ -334,7 +337,7 @@ export default function NotificationCenter() {
             loading={loading.inbox}
             onlyUnread={onlyUnread} setOnlyUnread={setOnlyUnread}
             markRead={markRead} markAllRead={markAllRead} dismiss={dismiss}
-            refresh={fetchInbox}
+            refresh={fetchInbox} t={t}
           />
         )}
         {tab === 'preferences' && (
@@ -353,15 +356,16 @@ export default function NotificationCenter() {
 }
 
 // ── tab: Inbox ─────────────────────────────────────────────────────
-function InboxTab({ data, kpi, loading, onlyUnread, setOnlyUnread, markRead, markAllRead, dismiss, refresh }) {
+function InboxTab({ data, kpi, loading, onlyUnread, setOnlyUnread, markRead, markAllRead, dismiss, refresh, t }) {
   const items = data?.items || [];
+  const _t = t || ((k) => k);
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <KpiTile icon={Tray}    label="Total"     value={fmtN(kpi.total)}                    testId="kpi-total" />
-        <KpiTile icon={Bell}    label="Unread"    value={fmtN(kpi.unread)}    tone={kpi.unread ? 'accent' : 'neutral'} testId="kpi-unread" />
-        <KpiTile icon={Warning} label="Critical"  value={fmtN(kpi.critical)}  tone={kpi.critical ? 'bad' : 'neutral'} testId="kpi-critical" />
-        <KpiTile icon={Clock}   label="Overdue"   value={fmtN(kpi.overdue)}   tone={kpi.overdue ? 'warn' : 'neutral'} testId="kpi-overdue" />
+        <KpiTile icon={Tray}    label={_t('w18_kpi_total')}    value={fmtN(kpi.total)}                    testId="kpi-total" />
+        <KpiTile icon={Bell}    label={_t('w18_kpi_unread')}   value={fmtN(kpi.unread)}    tone={kpi.unread ? 'accent' : 'neutral'} testId="kpi-unread" />
+        <KpiTile icon={Warning} label={_t('w18_kpi_critical')} value={fmtN(kpi.critical)}  tone={kpi.critical ? 'bad' : 'neutral'} testId="kpi-critical" />
+        <KpiTile icon={Clock}   label={_t('w18_kpi_overdue')}  value={fmtN(kpi.overdue)}   tone={kpi.overdue ? 'warn' : 'neutral'} testId="kpi-overdue" />
       </div>
 
       <div className="flex items-center justify-between bg-white border border-[#E4E4E7] rounded-xl px-4 py-3">

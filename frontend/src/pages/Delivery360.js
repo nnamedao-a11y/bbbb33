@@ -25,6 +25,7 @@ import {
 import { API_URL } from '../App';
 import { DELIVERY_HEALTH_CFG } from '../components/delivery360/DeliveryHealthBadge';
 import { PageHeader, PageTabs, HeaderActionButton } from '../components/ui/PageHeader';
+import { useLang } from '../i18n';
 
 const SEG_ORDER = ['on_track', 'delay_risk', 'delayed', 'critical', 'delivered', 'cancelled'];
 
@@ -61,7 +62,7 @@ const KpiTile = ({ icon: Icon, label, value, hint, tone = 'neutral', testId, onC
   );
 };
 
-const MILESTONE_LABEL = {
+const MILESTONE_LABEL_FALLBACK = {
   auction_won:        'Auction won',
   payment_confirmed:  'Payment confirmed',
   picked_up:          'Picked up',
@@ -73,16 +74,29 @@ const MILESTONE_LABEL = {
   delivered:          'Delivered',
 };
 
-const TABS = [
-  { key: 'overview',  label: 'Overview',  icon: ChartLine },
-  { key: 'shipments', label: 'Shipments', icon: Truck },
-  { key: 'carriers',  label: 'Carriers',  icon: UsersThree },
-  { key: 'risk',      label: 'Risk',      icon: Lifebuoy },
-];
-
 const Delivery360 = () => {
   const navigate = useNavigate();
+  const { t } = useLang();
   const [tab, setTab] = useState('overview');
+
+  const MILESTONE_LABEL = useMemo(() => ({
+    auction_won:        t('w13_milestone_auction_won'),
+    payment_confirmed:  t('w13_milestone_payment'),
+    picked_up:          t('w13_milestone_picked_up'),
+    port_arrived:       t('w13_milestone_port_arrived'),
+    loaded:             t('w13_milestone_loaded'),
+    in_transit:         t('w13_milestone_in_transit'),
+    customs:            t('w13_milestone_customs'),
+    ready_for_delivery: t('w13_milestone_ready'),
+    delivered:          t('w13_milestone_delivered'),
+  }), [t]);
+
+  const TABS = useMemo(() => ([
+    { key: 'overview',  label: t('w13_tab_overview'),  icon: ChartLine },
+    { key: 'shipments', label: t('w13_tab_shipments'), icon: Truck },
+    { key: 'carriers',  label: t('w13_tab_carriers'),  icon: UsersThree },
+    { key: 'risk',      label: t('w13_tab_risk'),      icon: Lifebuoy },
+  ]), [t]);
 
   const [overview,  setOverview]  = useState(null);
   const [shipments, setShipments] = useState([]);
@@ -168,11 +182,11 @@ const Delivery360 = () => {
     >
       <PageHeader
         icon={Truck}
-        title="Delivery 360"
+        title={t('w13_title')}
         subtitle={overview?.scope?.all
-          ? 'Company-wide scope (admin)'
-          : `Scoped to ${overview?.scope?.managers || 0} manager(s)`}
-        actions={<HeaderActionButton icon={ArrowsClockwise} label="Refresh" onClick={refreshAll} testId="delivery360-refresh" />}
+          ? t('w360_scope_all')
+          : t('w360_scope_managers').replace('{n}', overview?.scope?.managers || 0)}
+        actions={<HeaderActionButton icon={ArrowsClockwise} label={t('w360_refresh')} onClick={refreshAll} testId="delivery360-refresh" />}
         testId="delivery360-header"
       />
 
@@ -189,17 +203,17 @@ const Delivery360 = () => {
             ) : (
               <>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <KpiTile icon={Truck}     label="Active shipments"  value={counts.shipments_total || 0} hint="in your scope" testId="kpi-shipments" />
-                  <KpiTile icon={Boat}      label="In transit"        value={counts.in_transit || 0} testId="kpi-in-transit" />
-                  <KpiTile icon={Package}   label="Delivered"         value={counts.delivered  || 0} tone="good" testId="kpi-delivered" />
-                  <KpiTile icon={Warning}   label="Delayed or worse"  value={delayed} tone={delayedTone} testId="kpi-delayed"
-                    hint={`avg variance ${overview?.avg_eta_variance_days ?? 0}d`}
+                  <KpiTile icon={Truck}     label={t('w13_kpi_shipments')} value={counts.shipments_total || 0} hint={t('w13_kpi_in_scope')} testId="kpi-shipments" />
+                  <KpiTile icon={Boat}      label={t('w13_kpi_in_transit')} value={counts.in_transit || 0} testId="kpi-in-transit" />
+                  <KpiTile icon={Package}   label={t('w13_kpi_delivered')}  value={counts.delivered  || 0} tone="good" testId="kpi-delivered" />
+                  <KpiTile icon={Warning}   label={t('w13_kpi_delayed')}    value={delayed} tone={delayedTone} testId="kpi-delayed"
+                    hint={t('w13_kpi_avg_variance').replace('{n}', overview?.avg_eta_variance_days ?? 0)}
                     onClick={() => setTab('risk')} />
                 </div>
 
                 <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4" data-testid="delivery-health-breakdown">
                   <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider font-bold text-[#71717A] mb-3">
-                    <Heartbeat size={14} weight="bold" /> Delivery Health distribution
+                    <Heartbeat size={14} weight="bold" /> {t('w13_health_dist')}
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
                     {SEG_ORDER.map((seg) => (
@@ -213,10 +227,10 @@ const Delivery360 = () => {
 
                 <div className="bg-white border border-[#E4E4E7] rounded-2xl p-4">
                   <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider font-bold text-[#71717A] mb-3">
-                    <ChartPieSlice size={14} weight="bold" /> Shipments by milestone
+                    <ChartPieSlice size={14} weight="bold" /> {t('w13_by_milestone')}
                   </div>
                   {milestonesList.length === 0 ? (
-                    <div className="text-sm text-[#71717A]">No shipments in your scope yet.</div>
+                    <div className="text-sm text-[#71717A]">{t('w13_no_ship_scope')}</div>
                   ) : (
                     <div className="space-y-2">
                       {milestonesList.map(([key, n]) => {
@@ -243,13 +257,13 @@ const Delivery360 = () => {
           {tab === 'shipments' ? (
             <>
               <div className="bg-[#FAFAFA] border border-[#E4E4E7] rounded-2xl p-3 flex items-center gap-2 flex-wrap text-[12px]">
-                <span className="text-[#52525B] font-semibold">Filter:</span>
+                <span className="text-[#52525B] font-semibold">{t('w13_filter')}:</span>
                 <select
                   value={filter.segment} onChange={(e) => setFilter((f) => ({ ...f, segment: e.target.value }))}
                   className="px-2 py-1 border border-[#E4E4E7] rounded-lg text-[12px] bg-white"
                   data-testid="shipments-filter-segment"
                 >
-                  <option value="">All segments</option>
+                  <option value="">{t('w13_all_segments')}</option>
                   {SEG_ORDER.map((s) => <option key={s} value={s}>{(DELIVERY_HEALTH_CFG[s]?.label || s).replace('Delivery · ', '')}</option>)}
                 </select>
                 <select
@@ -257,7 +271,7 @@ const Delivery360 = () => {
                   className="px-2 py-1 border border-[#E4E4E7] rounded-lg text-[12px] bg-white"
                   data-testid="shipments-filter-milestone"
                 >
-                  <option value="">All milestones</option>
+                  <option value="">{t('w13_all_milestones')}</option>
                   {Object.keys(MILESTONE_LABEL).map((k) => <option key={k} value={k}>{MILESTONE_LABEL[k]}</option>)}
                 </select>
               </div>
@@ -269,19 +283,19 @@ const Delivery360 = () => {
           {tab === 'carriers' ? (
             <div className="bg-white border border-[#E4E4E7] rounded-2xl overflow-x-auto" data-testid="carriers-table">
               <div className="grid grid-cols-12 gap-2 min-w-[720px] px-4 py-2 border-b border-[#E4E4E7] bg-[#FAFAFA] text-[10px] uppercase tracking-wider font-bold text-[#71717A]">
-                <div className="col-span-4">Carrier</div>
-                <div className="col-span-1 text-right">Loads</div>
-                <div className="col-span-1 text-right">Delivered</div>
-                <div className="col-span-1 text-right">On time</div>
-                <div className="col-span-1 text-right">Delayed</div>
-                <div className="col-span-2 text-right">Avg variance</div>
-                <div className="col-span-1 text-right">On-time %</div>
-                <div className="col-span-1 text-right">Rating</div>
+                <div className="col-span-4">{t('w13_carrier')}</div>
+                <div className="col-span-1 text-right">{t('w13_loads')}</div>
+                <div className="col-span-1 text-right">{t('w13_kpi_delivered')}</div>
+                <div className="col-span-1 text-right">{t('w13_on_time')}</div>
+                <div className="col-span-1 text-right">{t('w13_delayed_only')}</div>
+                <div className="col-span-2 text-right">{t('w13_avg_variance')}</div>
+                <div className="col-span-1 text-right">{t('w13_on_time_pct')}</div>
+                <div className="col-span-1 text-right">{t('w13_rating')}</div>
               </div>
               {loading.carriers ? (
                 <div className="py-10 flex justify-center"><div className="w-6 h-6 border-2 border-[#18181B] border-t-transparent rounded-full animate-spin" /></div>
               ) : carriers.length === 0 ? (
-                <div className="py-12 text-center text-[#71717A] text-sm">No carriers yet — create one inside a deal's Delivery tab</div>
+                <div className="py-12 text-center text-[#71717A] text-sm">{t('w13_no_carriers')}</div>
               ) : (
                 <div className="divide-y divide-[#F4F4F5]">
                   {carriers.map((c) => {
@@ -308,9 +322,9 @@ const Delivery360 = () => {
           {tab === 'risk' ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <KpiTile icon={Warning}    label="Delay risk" value={risk.by_segment?.delay_risk || 0} tone={risk.by_segment?.delay_risk ? 'warn' : 'neutral'} testId="risk-kpi-delay" />
-                <KpiTile icon={Heartbeat}  label="Delayed"    value={risk.by_segment?.delayed    || 0} tone={risk.by_segment?.delayed    ? 'bad'  : 'neutral'} testId="risk-kpi-delayed" />
-                <KpiTile icon={Lifebuoy}   label="Critical"   value={risk.by_segment?.critical   || 0} tone={risk.by_segment?.critical   ? 'bad'  : 'neutral'} testId="risk-kpi-critical" />
+                <KpiTile icon={Warning}    label={t('w13_delay_risk')} value={risk.by_segment?.delay_risk || 0} tone={risk.by_segment?.delay_risk ? 'warn' : 'neutral'} testId="risk-kpi-delay" />
+                <KpiTile icon={Heartbeat}  label={t('w13_delayed_only')} value={risk.by_segment?.delayed    || 0} tone={risk.by_segment?.delayed    ? 'bad'  : 'neutral'} testId="risk-kpi-delayed" />
+                <KpiTile icon={Lifebuoy}   label={t('w13_critical')}   value={risk.by_segment?.critical   || 0} tone={risk.by_segment?.critical   ? 'bad'  : 'neutral'} testId="risk-kpi-critical" />
               </div>
               <ShipmentsTable rows={risk.items} loading={loading.risk} onOpen={(r) => navigate(`/admin/deals/${r.deal_id}/360?tab=delivery`)} />
             </>
