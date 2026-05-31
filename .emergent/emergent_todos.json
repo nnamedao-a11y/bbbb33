@@ -1,0 +1,26 @@
+[
+  {
+    "content": "Backup .env files and copy repo files to /app",
+    "status": "completed"
+  },
+  {
+    "content": "Install backend Python dependencies",
+    "status": "completed"
+  },
+  {
+    "content": "Install frontend Node dependencies",
+    "status": "completed"
+  },
+  {
+    "content": "Start backend and frontend services via supervisor",
+    "status": "completed"
+  },
+  {
+    "content": "Verify deployment with logs and health checks",
+    "status": "completed"
+  },
+  {
+    "content": "End-to-end smoke test (login + key pages)",
+    "status": "completed"
+  }
+]
